@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ankit Subhash</title>
+<meta name="description" content="Home page of Ankit Subhash. Projects: KeyStone, a touch-typing course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#eef1f5;--panel:#fff;--ink:#1b2433;--muted:#5b6678;--line:#d9dee7;--acc:#3b5bdb;--key:#f6f8fb}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#070914;--panel:#0e1226;--ink:#e8ecff;--muted:#9aa3c7;--line:#1f2647;--acc:#22d3ee;--key:#151a36}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;line-height:1.55}
+  a{color:inherit}
+  .wrap{max-width:860px;margin:0 auto;padding:0 24px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:24px 0}
+  .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}
+  nav a{font-family:"IBM Plex Mono",monospace;font-size:14px;text-decoration:none;margin-left:20px;color:var(--muted)}
+  nav a:hover,nav a:focus-visible{color:var(--acc)}
+  .hero{padding:72px 0 56px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--acc);margin:0 0 14px}
+  h1{font-size:clamp(40px,8vw,68px);line-height:1.02;letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
+  .lede{font-size:19px;color:var(--muted);max-width:52ch;margin:0}
+  h2{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin:0 0 16px}
+  .card{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;text-decoration:none;transition:border-color .15s,transform .15s}
+  .card:hover,.card:focus-visible{border-color:var(--acc);transform:translateY(-2px);outline:none}
+  .card h3{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+  .card p{margin:0 0 16px;color:var(--muted);max-width:46ch}
+  .go{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--acc)}
+  .keys{display:grid;grid-template-columns:repeat(4,44px);gap:8px}
+  .keys span{display:grid;place-items:center;height:44px;border-radius:9px;background:var(--key);border:1px solid var(--line);border-bottom-width:3px;font-family:"IBM Plex Mono",monospace;font-size:15px}
+  .keys .home{border-color:var(--acc);color:var(--acc)}
+  footer{margin-top:72px;padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  @media (max-width:640px){.card{grid-template-columns:1fr}.hero{padding:44px 0 40px}}
+  @media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./">Ankit Subhash</a>
+    <nav aria-label="Main">
+      <a href="Learn_Typing_Course_Indic_Ankit.html">KeyStone</a>
+      <a href="https://github.com/ankitsubhash4">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Home page</p>
+      <h1>Ankit Subhash</h1>
+      <p class="lede">Things I build, in one place. Start with KeyStone, my touch-typing course.</p>
+    </section>
+
+    <section aria-labelledby="projects">
+      <h2 id="projects">Projects</h2>
+      <a class="card" href="Learn_Typing_Course_Indic_Ankit.html">
+        <div>
+          <h3>KeyStone</h3>
+          <p>A blind typing course: eighteen lessons from the home row to the full keyboard, with timed tests, typing games, progress tracking and a printable certificate.</p>
+          <span class="go">Open KeyStone &rarr;</span>
+        </div>
+        <div class="keys" aria-hidden="true">
+          <span>A</span><span>S</span><span>D</span><span class="home">F</span>
+          <span class="home">J</span><span>K</span><span>L</span><span>;</span>
+        </div>
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <span>&copy; Ankit Subhash</span>
+    <a href="https://github.com/ankitsubhash4/ankitsubhash.github.io">Source on GitHub</a>
+  </footer>
+</div>
+</body>
+</html>
