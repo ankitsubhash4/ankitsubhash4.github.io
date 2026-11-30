@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ankit Subhash</title>
-<meta name="description" content="Home page of Ankit Subhash. Projects: KeyStone, a touch-typing course.">
+<meta name="description" content="Home page of Ankit Subhash. Projects: KeyStone, a touch-typing course, and Element Blaster, a chemistry game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -27,9 +27,11 @@
   .lede{font-size:19px;color:var(--muted);max-width:52ch;margin:0}
   h2{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin:0 0 16px}
   .card{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;text-decoration:none;transition:border-color .15s,transform .15s}
+  .card+.card{margin-top:16px}
   .card:hover,.card:focus-visible{border-color:var(--acc);transform:translateY(-2px);outline:none}
   .card h3{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
   .card p{margin:0 0 16px;color:var(--muted);max-width:46ch}
+  .card .meta{font-family:"IBM Plex Mono",monospace;font-size:13px;margin:0 0 12px;color:var(--muted)}
   .go{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--acc)}
   .keys{display:grid;grid-template-columns:repeat(4,44px);gap:8px}
   .keys span{display:grid;place-items:center;height:44px;border-radius:9px;background:var(--key);border:1px solid var(--line);border-bottom-width:3px;font-family:"IBM Plex Mono",monospace;font-size:15px}
@@ -45,6 +47,7 @@
     <a class="brand" href="./">Ankit Subhash</a>
     <nav aria-label="Main">
       <a href="Learn_Typing_Game_By_Ankit.html">KeyStone</a>
+      <a href="element_blaster.html">Element Blaster</a>
       <a href="https://github.com/ankitsubhash4">GitHub</a>
     </nav>
   </header>
@@ -53,7 +56,7 @@
     <section class="hero">
       <p class="eyebrow">Home page</p>
       <h1>Ankit Subhash</h1>
-      <p class="lede">Things I build, in one place. Start with KeyStone, my touch-typing course.</p>
+      <p class="lede">Things I build, in one place. Start with KeyStone, my touch-typing course, or play Element Blaster, my chemistry game.</p>
     </section>
 
     <section aria-labelledby="projects">
@@ -61,12 +64,25 @@
       <a class="card" href="Learn_Typing_Game_By_Ankit.html">
         <div>
           <h3>KeyStone</h3>
+          <p class="meta">T-Hub Little Giants pitch competition &middot; 15 Nov 2026</p>
           <p>A blind typing course: eighteen lessons from the home row to the full keyboard, with timed tests, typing games, progress tracking and a printable certificate.</p>
           <span class="go">Open KeyStone &rarr;</span>
         </div>
         <div class="keys" aria-hidden="true">
           <span>A</span><span>S</span><span>D</span><span class="home">F</span>
           <span class="home">J</span><span>K</span><span>L</span><span>;</span>
+        </div>
+      </a>
+      <a class="card" href="element_blaster.html">
+        <div>
+          <h3>Element Blaster</h3>
+          <p class="meta">Google Game-On Night hackathon &middot; 29 Nov 2026</p>
+          <p>A chemistry game: collect the right atoms to rebuild molecules, stage by stage, and pick up facts for your lab book along the way.</p>
+          <span class="go">Play Element Blaster &rarr;</span>
+        </div>
+        <div class="keys" aria-hidden="true">
+          <span class="home">H</span><span>C</span><span>N</span><span class="home">O</span>
+          <span>Na</span><span>Cl</span><span>Fe</span><span>He</span>
         </div>
       </a>
     </section>
