@@ -1,0 +1,3401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Element Blaster — Rebuild the Molecules!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #0b1026;
+      --bg-mid: #1a1546;
+      --bg-bot: #2b175c;
+      --card-bg: rgba(20, 22, 58, 0.94);
+      --card-border: rgba(139, 152, 255, 0.35);
+      --accent-gold: #ffd166;
+      --accent-cyan: #4cc9f0;
+      --accent-pink: #f72585;
+      --accent-green: #06d6a0;
+      --text-main: #f8f9ff;
+      --text-dim: #b8c0ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+      color: var(--text-main);
+      font-family: 'Fredoka', ui-rounded, 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top HUD */
+    #hud {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 8px;
+      background: rgba(11, 16, 38, 0.85);
+      border-bottom: 1px solid rgba(139, 152, 255, 0.25);
+      backdrop-filter: blur(6px);
+      min-height: 44px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    #hud-hearts {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .heart-icon {
+      display: inline-block;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .heart-icon.lost {
+      opacity: 0.25;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--text-main);
+    }
+
+    .hud-pill.score-pill {
+      color: var(--accent-gold);
+      border-color: rgba(255, 209, 102, 0.35);
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--text-main);
+      border-radius: 12px;
+      min-width: 36px;
+      height: 34px;
+      padding: 0 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .hud-btn:active {
+      transform: scale(0.93);
+    }
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Chaos Shield Bar */
+    #shield-bar-wrap {
+      position: relative;
+      z-index: 14;
+      padding: 5px 12px;
+      background: rgba(17, 13, 46, 0.72);
+      border-bottom: 1px solid rgba(247, 37, 133, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shield-track {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 22px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 999px;
+      border: 1.5px solid rgba(247, 37, 133, 0.55);
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    #shield-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f72585 0%, #b5179e 50%, #7209b7 100%);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 12px rgba(247, 37, 133, 0.75);
+    }
+
+    #shield-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    /* Main Canvas Wrapper */
+    #canvas-container {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Non-blocking Fact Card Toast */
+    #fact-toast {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 18;
+      width: min(310px, calc(100% - 20px));
+      background: rgba(16, 24, 64, 0.94);
+      border: 2px solid var(--accent-green);
+      border-radius: 18px;
+      padding: 10px 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(6, 214, 160, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-12px) scale(0.96);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #fact-toast.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .fact-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .fact-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+    .fact-new-badge {
+      background: var(--accent-pink);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      animation: pulseBadge 0.8s infinite alternate;
+    }
+    @keyframes pulseBadge {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+    .fact-makeup {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+    .fact-body {
+      font-size: 13px;
+      line-height: 1.32;
+      color: var(--text-main);
+    }
+
+    /* Bottom Atom Selector Bar */
+    #atom-bar {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: rgba(11, 16, 38, 0.92);
+      border-top: 1px solid rgba(139, 152, 255, 0.28);
+    }
+
+    .atom-btn {
+      position: relative;
+      flex: 1 1 0;
+      max-width: 82px;
+      min-width: 48px;
+      height: 58px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: rgba(30, 35, 82, 0.85);
+      color: #fff;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+    }
+    .atom-btn:active:not(.locked) {
+      transform: scale(0.93);
+    }
+    .atom-btn.selected {
+      border-color: var(--accent-gold);
+      background: rgba(54, 62, 138, 0.98);
+      transform: translateY(-4px);
+      box-shadow: 0 6px 16px rgba(255, 209, 102, 0.4);
+    }
+    .atom-btn.locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.7);
+    }
+    .atom-sphere-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: inset -3px -3px 6px rgba(0,0,0,0.35), inset 2px 2px 5px rgba(255,255,255,0.65);
+    }
+    .atom-btn-name {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-dim);
+      line-height: 1;
+    }
+    .atom-key-hint {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(9, 12, 32, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    .overlay.hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 580px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 26px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 700;
+      margin: 0 0 4px;
+      background: linear-gradient(90deg, #4cc9f0, #ffd166, #f72585);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin: 0 0 12px;
+    }
+
+    .villain-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 15, 42, 0.65);
+      border: 1px solid rgba(139, 152, 255, 0.22);
+      border-radius: 18px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    #menu-villain-canvas {
+      width: 150px;
+      height: 105px;
+      display: block;
+    }
+
+    .story-text {
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .goal-box {
+      background: linear-gradient(135deg, rgba(247, 37, 133, 0.22), rgba(76, 201, 240, 0.22));
+      border: 2px solid var(--accent-gold);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .goal-box-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--accent-gold);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .goal-box-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .mode-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mode-option {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 10px 8px;
+      color: #fff;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-option.active {
+      background: rgba(76, 201, 240, 0.2);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(76, 201, 240, 0.3);
+    }
+    .mode-option-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .mode-option-desc {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.25;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #06d6a0 0%, #118ab2 100%);
+      border: none;
+      border-radius: 16px;
+      padding: 13px 26px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      color: #06142e;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(6, 214, 160, 0.4);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .primary-btn:hover {
+      filter: brightness(1.07);
+    }
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 16px;
+      padding: 11px 20px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .secondary-btn:active {
+      transform: scale(0.96);
+    }
+
+    .best-score-tag {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-gold);
+    }
+
+    /* Lesson Card */
+    .stage-badge {
+      display: inline-block;
+      background: rgba(76, 201, 240, 0.2);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .lesson-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin: 12px 0 8px;
+      text-align: left;
+    }
+
+    .new-atom-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 10px 12px;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .big-atom-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      box-shadow: inset -4px -4px 8px rgba(0,0,0,0.35), inset 3px 3px 7px rgba(255,255,255,0.65);
+    }
+    .big-atom-num {
+      font-size: 10px;
+      line-height: 1;
+      opacity: 0.85;
+    }
+    .big-atom-sym {
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .recipe-card {
+      background: rgba(13, 17, 48, 0.85);
+      border: 1.5px solid rgba(139, 152, 255, 0.28);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .recipe-canvas {
+      width: 110px;
+      height: 66px;
+      display: block;
+    }
+    .recipe-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .recipe-makeup {
+      font-size: 11px;
+      color: var(--accent-cyan);
+    }
+
+    /* Riddle Screen */
+    .riddle-options {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 14px 0;
+    }
+    .riddle-opt-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .riddle-opt-btn:hover:not(:disabled) {
+      background: rgba(76, 201, 240, 0.2);
+      border-color: var(--accent-cyan);
+    }
+    .riddle-opt-btn.correct {
+      background: rgba(6, 214, 160, 0.28);
+      border-color: var(--accent-green);
+      color: #fff;
+    }
+    .riddle-opt-btn.wrong {
+      background: rgba(247, 37, 133, 0.28);
+      border-color: var(--accent-pink);
+      opacity: 0.75;
+    }
+
+    .riddle-feedback {
+      background: rgba(11, 16, 42, 0.85);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.35;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Lab Book */
+    .lab-atoms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .lab-atom-item {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+    .lab-mol-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lab-mol-card {
+      background: rgba(12, 16, 45, 0.9);
+      border: 1.5px solid rgba(139, 152, 255, 0.25);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .lab-mol-card.locked {
+      opacity: 0.5;
+      border-style: dashed;
+    }
+
+    /* End Screen Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 6px;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 400px) {
+      .hud-pill {
+        padding: 3px 7px;
+        font-size: 12px;
+      }
+      #hud-hearts {
+        font-size: 14px;
+        gap: 1px;
+      }
+      .hud-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 6px;
+      }
+      .atom-btn {
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="hud" aria-label="Game Status">
+      <div class="hud-group">
+        <div id="hud-hearts" title="Hearts remaining"></div>
+        <div class="hud-pill" id="hud-stage">Stage 1/5</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill score-pill" id="hud-score">0 pts</div>
+        <button class="hud-btn" id="btn-sound" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="hud-btn" id="btn-pause" title="Pause Game" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Chaos Shield Bar -->
+    <div id="shield-bar-wrap">
+      <div class="shield-track">
+        <div id="shield-fill"></div>
+        <div id="shield-label">CHAOS SHIELD 35 / 35</div>
+      </div>
+    </div>
+
+    <!-- Main Interactive Playfield -->
+    <main id="canvas-container">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Non-blocking Molecule Fact Card -->
+      <div id="fact-toast" role="status" aria-live="polite">
+        <div class="fact-header">
+          <span class="fact-title" id="fact-title">Water (H₂O)</span>
+          <span class="fact-new-badge" id="fact-new">NEW!</span>
+        </div>
+        <div class="fact-makeup" id="fact-makeup">2 hydrogen + 1 oxygen</div>
+        <div class="fact-body" id="fact-body">Water covers most of Earth and every living cell needs it to survive.</div>
+      </div>
+    </main>
+
+    <!-- Bottom Atom Bar -->
+    <nav id="atom-bar" aria-label="Select Atom to Shoot"></nav>
+
+    <!-- MENU OVERLAY -->
+    <section class="overlay" id="screen-menu">
+      <div class="modal-card">
+        <h1 class="game-title">ELEMENT BLASTER</h1>
+        <p class="subtitle">A Chemistry Space-Lab Adventure</p>
+
+        <div class="villain-showcase">
+          <canvas id="menu-villain-canvas" width="300" height="210"></canvas>
+          <p class="story-text">
+            <strong>Dr. Scramble</strong> has smashed the world's molecules into loose atoms and hidden behind his <strong>Chaos Shield</strong>!
+          </p>
+        </div>
+
+        <div class="goal-box">
+          <div class="goal-box-title">Your One Goal</div>
+          <div class="goal-box-text">Rebuild 35 molecules to break the Chaos Shield and stop Dr. Scramble!</div>
+        </div>
+
+        <div class="mode-picker" role="radiogroup" aria-label="Difficulty Mode">
+          <button type="button" class="mode-option active" id="mode-learn">
+            <div class="mode-option-title">🧪 Learn Mode</div>
+            <div class="mode-option-desc">Shows atom letters, pulsing hints, 5 hearts &amp; relaxed speed.</div>
+          </button>
+          <button type="button" class="mode-option" id="mode-challenge">
+            <div class="mode-option-title">⚡ Challenge Mode</div>
+            <div class="mode-option-desc">Mystery "?" slots, 3 hearts &amp; faster falling molecules!</div>
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-start">START MISSION</button>
+          <button type="button" class="secondary-btn" id="btn-menu-lab">📖 Lab Book</button>
+        </div>
+
+        <div class="best-score-tag" id="menu-best-score">Best Score: 0 pts • Discovered: 0 / 12</div>
+      </div>
+    </section>
+
+    <!-- LESSON CARD OVERLAY -->
+    <section class="overlay hidden" id="screen-lesson">
+      <div class="modal-card">
+        <div class="stage-badge" id="lesson-stage-badge">STAGE 1 OF 5</div>
+        <h2 style="margin:4px 0 2px; font-size:24px;" id="lesson-heading">Meet Your Atoms!</h2>
+        <p style="margin:0 0 8px; font-size:13px; color:var(--text-dim);" id="lesson-sub">Rebuild 5 molecules to clear this stage.</p>
+
+        <div class="lesson-section-title">New Atom Toolkit</div>
+        <div id="lesson-atoms-list"></div>
+
+        <div class="lesson-section-title">Stage Molecule Recipes</div>
+        <div class="recipe-grid" id="lesson-recipes-grid"></div>
+
+        <button type="button" class="primary-btn" id="btn-lesson-ready">I'M READY! 🚀</button>
+      </div>
+    </section>
+
+    <!-- RIDDLE OVERLAY -->
+    <section class="overlay hidden" id="screen-riddle">
+      <div class="modal-card">
+        <div class="stage-badge" style="border-color:var(--accent-pink); color:var(--accent-pink);">STAGE CLEAR!</div>
+        <h2 style="margin:4px 0; font-size:23px;">Dr. Scramble's Riddle</h2>
+        <p style="font-size:15px; font-weight:600; margin:8px 0;" id="riddle-question">Question text</p>
+
+        <div class="riddle-options" id="riddle-options"></div>
+
+        <div class="riddle-feedback hidden" id="riddle-feedback"></div>
+
+        <button type="button" class="primary-btn hidden" id="btn-riddle-next">NEXT STAGE ➔</button>
+      </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <section class="overlay hidden" id="screen-pause">
+      <div class="modal-card" style="max-width:420px;">
+        <h2 style="margin:0 0 6px; font-size:28px;">Game Paused</h2>
+        <p style="margin:0 0 16px; font-size:14px; color:var(--text-dim);">
+          Tap/click anywhere to shoot atoms. Keys 1–6, letters (H, O, C/L, N/A), or scroll wheel switch atoms.
+        </p>
+        <div class="btn-row" style="flex-direction:column;">
+          <button type="button" class="primary-btn" id="btn-resume">▶ Resume Mission</button>
+          <button type="button" class="secondary-btn" id="btn-pause-lab">📖 Open Lab Book</button>
+          <button type="button" class="secondary-btn" id="btn-restart-menu">🏠 Quit to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAB BOOK OVERLAY -->
+    <section class="overlay hidden" id="screen-lab">
+      <div class="modal-card" style="max-width:680px;">
+        <h2 style="margin:0 0 4px; font-size:26px;">📖 Scientist's Lab Book</h2>
+        <p style="margin:0 0 10px; font-size:13px; color:var(--text-dim);" id="lab-progress-text">
+          Build molecules in missions to unlock their pages!
+        </p>
+
+        <div class="lesson-section-title">The 6 Building-Block Atoms</div>
+        <div class="lab-atoms-grid" id="lab-atoms-grid"></div>
+
+        <div class="lesson-section-title">The 12 World Molecules</div>
+        <div class="lab-mol-grid" id="lab-mol-grid"></div>
+
+        <button type="button" class="primary-btn" id="btn-lab-close">BACK</button>
+      </div>
+    </section>
+
+    <!-- END SCREEN OVERLAY -->
+    <section class="overlay hidden" id="screen-end">
+      <div class="modal-card" style="max-width:460px;">
+        <div class="stage-badge" id="end-badge">MISSION COMPLETE</div>
+        <h2 style="margin:6px 0 4px; font-size:28px;" id="end-title">Chaos Shield Shattered!</h2>
+        <p style="margin:0 0 10px; font-size:14px; color:var(--text-dim);" id="end-subtitle">
+          Dr. Scramble spun away dizzy! The world's molecules are safe again.
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="end-score">0</div>
+            <div class="stat-lbl">FINAL SCORE</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="end-mols">0 / 35</div>
+            <div class="stat-lbl">MOLECULES</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="end-riddles">0 / 5</div>
+            <div class="stat-lbl">RIDDLES</div>
+          </div>
+        </div>
+
+        <div class="best-score-tag" id="end-best-tag" style="margin-bottom:14px;">Best Score: 0 pts</div>
+
+        <div class="btn-row">
+          <button type="button" class="primary-btn" id="btn-play-again">PLAY AGAIN</button>
+          <button type="button" class="secondary-btn" id="btn-end-lab">📖 Lab Book</button>
+          <button type="button" class="secondary-btn" id="btn-end-menu">Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CHEMISTRY DATA (ATOMS, MOLECULES, STAGES, RIDDLES)
+      // =========================================================================
+
+      const ATOMS = [
+        {
+          symbol: 'H',
+          name: 'Hydrogen',
+          number: 1,
+          bonds: 1,
+          color: '#f8fafc',
+          textColor: '#0f172a',
+          where: 'in water, stars, and the Sun',
+          fact: 'Smallest and most common atom in the universe.'
+        },
+        {
+          symbol: 'O',
+          name: 'Oxygen',
+          number: 8,
+          bonds: 2,
+          color: '#ef4444',
+          textColor: '#ffffff',
+          where: 'in the air we breathe and in water',
+          fact: 'We breathe it to stay alive; it makes up part of water.'
+        },
+        {
+          symbol: 'C',
+          name: 'Carbon',
+          number: 6,
+          bonds: 4,
+          color: '#475569',
+          textColor: '#ffffff',
+          where: 'in all living things, pencil lead, and diamonds',
+          fact: 'Found in all living things, pencil lead, and sparkling diamonds.'
+        },
+        {
+          symbol: 'N',
+          name: 'Nitrogen',
+          number: 7,
+          bonds: 3,
+          color: '#3b82f6',
+          textColor: '#ffffff',
+          where: 'in 78% of Earth’s air and in soil for plants',
+          fact: 'Makes up most of the air around us, and plants need it to grow.'
+        },
+        {
+          symbol: 'Cl',
+          name: 'Chlorine',
+          number: 17,
+          bonds: 1,
+          color: '#22c55e',
+          textColor: '#052e16',
+          where: 'in table salt and swimming pool cleaners',
+          fact: 'A greenish gas on its own, and half of everyday table salt.'
+        },
+        {
+          symbol: 'Na',
+          name: 'Sodium',
+          number: 11,
+          bonds: 1,
+          color: '#a855f7',
+          textColor: '#ffffff',
+          where: 'in table salt and ocean water',
+          fact: 'A soft silvery metal whose symbol comes from its Latin name "natrium".'
+        }
+      ];
+
+      const ATOM_MAP = {};
+      ATOMS.forEach((a, idx) => {
+        a.index = idx;
+        ATOM_MAP[a.symbol] = a;
+      });
+
+      // Molecule ball-and-stick coordinates are normalized around (0,0) in units of ~42px
+      const MOLECULES = [
+        {
+          id: 'H2',
+          formula: 'H₂',
+          name: 'Hydrogen gas',
+          makeup: '2 hydrogen',
+          fact: 'Hydrogen gas is the lightest gas in the universe and powers the Sun.',
+          slots: [
+            { atom: 'H', x: -0.62, y: 0 },
+            { atom: 'H', x: 0.62, y: 0 }
+          ],
+          bonds: [[0, 1, 1]]
+        },
+        {
+          id: 'O2',
+          formula: 'O₂',
+          name: 'Oxygen gas',
+          makeup: '2 oxygen',
+          fact: 'Plants and ocean algae release oxygen gas so animals and people can breathe.',
+          slots: [
+            { atom: 'O', x: -0.68, y: 0 },
+            { atom: 'O', x: 0.68, y: 0 }
+          ],
+          bonds: [[0, 1, 2]]
+        },
+        {
+          id: 'H2O',
+          formula: 'H₂O',
+          name: 'Water',
+          makeup: '2 hydrogen + 1 oxygen',
+          fact: 'Water covers over 70% of Earth and is the only substance found naturally as ice, liquid, and steam.',
+          slots: [
+            { atom: 'O', x: 0, y: -0.32 },
+            { atom: 'H', x: -0.78, y: 0.42 },
+            { atom: 'H', x: 0.78, y: 0.42 }
+          ],
+          bonds: [
+            [0, 1, 1],
+            [0, 2, 1]
+          ]
+        },
+        {
+          id: 'CO2',
+          formula: 'CO₂',
+          name: 'Carbon dioxide',
+          makeup: '1 carbon + 2 oxygen',
+          fact: 'You breathe out carbon dioxide with every breath, and plants use it to make food.',
+          slots: [
+            { atom: 'C', x: 0, y: 0 },
+            { atom: 'O', x: -1.05, y: 0 },
+            { atom: 'O', x: 1.05, y: 0 }
+          ],
+          bonds: [
+            [0, 1, 2],
+            [0, 2, 2]
+          ]
+        },
+        {
+          id: 'CH4',
+          formula: 'CH₄',
+          name: 'Methane',
+          makeup: '1 carbon + 4 hydrogen',
+          fact: 'Methane is the main gas in natural gas stoves and is also found in the atmosphere of Neptune.',
+          slots: [
+            { atom: 'C', x: 0, y: 0 },
+            { atom: 'H', x: 0, y: -0.95 },
+            { atom: 'H', x: 0.95, y: 0 },
+            { atom: 'H', x: 0, y: 0.95 },
+            { atom: 'H', x: -0.95, y: 0 }
+          ],
+          bonds: [
+            [0, 1, 1],
+            [0, 2, 1],
+            [0, 3, 1],
+            [0, 4, 1]
+          ]
+        },
+        {
+          id: 'N2',
+          formula: 'N₂',
+          name: 'Nitrogen gas',
+          makeup: '2 nitrogen',
+          fact: 'Most of the air around you, about 78%, is nitrogen gas held together by a strong triple bond.',
+          slots: [
+            { atom: 'N', x: -0.68, y: 0 },
+            { atom: 'N', x: 0.68, y: 0 }
+          ],
+          bonds: [[0, 1, 3]]
+        },
+        {
+          id: 'NH3',
+          formula: 'NH₃',
+          name: 'Ammonia',
+          makeup: '1 nitrogen + 3 hydrogen',
+          fact: 'Ammonia helps farmers grow healthy crops by providing nitrogen in plant fertilizers.',
+          slots: [
+            { atom: 'N', x: 0, y: -0.25 },
+            { atom: 'H', x: -0.82, y: 0.45 },
+            { atom: 'H', x: 0, y: 0.72 },
+            { atom: 'H', x: 0.82, y: 0.45 }
+          ],
+          bonds: [
+            [0, 1, 1],
+            [0, 2, 1],
+            [0, 3, 1]
+          ]
+        },
+        {
+          id: 'HCl',
+          formula: 'HCl',
+          name: 'Hydrogen chloride',
+          makeup: '1 hydrogen + 1 chlorine',
+          fact: 'Dissolved in water, hydrogen chloride makes stomach acid that helps your tummy digest food.',
+          slots: [
+            { atom: 'H', x: -0.65, y: 0 },
+            { atom: 'Cl', x: 0.65, y: 0 }
+          ],
+          bonds: [[0, 1, 1]]
+        },
+        {
+          id: 'Cl2',
+          formula: 'Cl₂',
+          name: 'Chlorine gas',
+          makeup: '2 chlorine',
+          fact: 'Chlorine gas is used in tiny, safe amounts to keep swimming pools and drinking water clean.',
+          slots: [
+            { atom: 'Cl', x: -0.68, y: 0 },
+            { atom: 'Cl', x: 0.68, y: 0 }
+          ],
+          bonds: [[0, 1, 1]]
+        },
+        {
+          id: 'NaCl',
+          formula: 'NaCl',
+          name: 'Table salt',
+          makeup: '1 sodium + 1 chlorine',
+          fact: 'Table salt combines explosive sodium metal and green chlorine gas into safe, tasty crystals!',
+          slots: [
+            { atom: 'Na', x: -0.68, y: 0 },
+            { atom: 'Cl', x: 0.68, y: 0 }
+          ],
+          bonds: [[0, 1, 1]]
+        },
+        {
+          id: 'O3',
+          formula: 'O₃',
+          name: 'Ozone',
+          makeup: '3 oxygen',
+          fact: 'High up in the sky, the ozone layer acts like sunglasses that shield Earth from harsh sun rays.',
+          slots: [
+            { atom: 'O', x: 0, y: -0.4 },
+            { atom: 'O', x: -0.85, y: 0.35 },
+            { atom: 'O', x: 0.85, y: 0.35 }
+          ],
+          bonds: [
+            [0, 1, 2],
+            [0, 2, 1]
+          ]
+        },
+        {
+          id: 'H2O2',
+          formula: 'H₂O₂',
+          name: 'Hydrogen peroxide',
+          makeup: '2 hydrogen + 2 oxygen',
+          fact: 'Hydrogen peroxide fizzes with oxygen bubbles when used to clean small scrapes and cuts.',
+          slots: [
+            { atom: 'O', x: -0.52, y: -0.18 },
+            { atom: 'O', x: 0.52, y: 0.18 },
+            { atom: 'H', x: -1.18, y: 0.45 },
+            { atom: 'H', x: 1.18, y: -0.45 }
+          ],
+          bonds: [
+            [0, 1, 1],
+            [0, 2, 1],
+            [1, 3, 1]
+          ]
+        }
+      ];
+
+      const MOLECULE_MAP = {};
+      MOLECULES.forEach((m) => {
+        MOLECULE_MAP[m.id] = m;
+      });
+
+      const STAGES = [
+        {
+          stage: 1,
+          goal: 5,
+          unlockedAtoms: ['H', 'O'],
+          newAtoms: ['H', 'O'],
+          newMolecules: ['H2', 'O2', 'H2O'],
+          availableMolecules: ['H2', 'O2', 'H2O'],
+          maxOnScreen: 2,
+          speedMult: 1.0
+        },
+        {
+          stage: 2,
+          goal: 6,
+          unlockedAtoms: ['H', 'O', 'C'],
+          newAtoms: ['C'],
+          newMolecules: ['CO2', 'CH4'],
+          availableMolecules: ['H2', 'O2', 'H2O', 'CO2', 'CH4'],
+          maxOnScreen: 2,
+          speedMult: 1.12
+        },
+        {
+          stage: 3,
+          goal: 7,
+          unlockedAtoms: ['H', 'O', 'C', 'N'],
+          newAtoms: ['N'],
+          newMolecules: ['N2', 'NH3'],
+          availableMolecules: ['H2', 'O2', 'H2O', 'CO2', 'CH4', 'N2', 'NH3'],
+          maxOnScreen: 3,
+          speedMult: 1.24
+        },
+        {
+          stage: 4,
+          goal: 8,
+          unlockedAtoms: ['H', 'O', 'C', 'N', 'Cl'],
+          newAtoms: ['Cl'],
+          newMolecules: ['HCl', 'Cl2'],
+          availableMolecules: ['H2', 'O2', 'H2O', 'CO2', 'CH4', 'N2', 'NH3', 'HCl', 'Cl2'],
+          maxOnScreen: 3,
+          speedMult: 1.36
+        },
+        {
+          stage: 5,
+          goal: 9,
+          unlockedAtoms: ['H', 'O', 'C', 'N', 'Cl', 'Na'],
+          newAtoms: ['Na'],
+          newMolecules: ['NaCl', 'O3', 'H2O2'],
+          availableMolecules: ['H2', 'O2', 'H2O', 'CO2', 'CH4', 'N2', 'NH3', 'HCl', 'Cl2', 'NaCl', 'O3', 'H2O2'],
+          maxOnScreen: 3,
+          speedMult: 1.48
+        }
+      ];
+
+      const RIDDLES = {
+        1: [
+          {
+            q: 'Which molecule has two Hydrogen atoms joined to one Oxygen atom?',
+            options: ['Water (H₂O)', 'Oxygen gas (O₂)', 'Hydrogen gas (H₂)'],
+            answer: 'Water (H₂O)',
+            explain: 'H₂O means 2 Hydrogen atoms and 1 Oxygen atom—that is water!'
+          },
+          {
+            q: 'Which atom is the smallest and most common in the entire universe?',
+            options: ['Hydrogen (H)', 'Oxygen (O)', 'Carbon (C)'],
+            answer: 'Hydrogen (H)',
+            explain: 'Hydrogen is atomic number 1 and makes up most of the stars in space.'
+          },
+          {
+            q: 'How many bonds does one Oxygen atom usually form?',
+            options: ['2 bonds', '1 bond', '4 bonds'],
+            answer: '2 bonds',
+            explain: 'Oxygen usually makes 2 bonds, such as holding onto 2 Hydrogens in water.'
+          }
+        ],
+        2: [
+          {
+            q: 'Why can Carbon form four bonds in molecules like Methane (CH₄)?',
+            options: ['Carbon usually makes 4 bonds', 'Carbon has 1 bond', 'Carbon is a liquid metal'],
+            answer: 'Carbon usually makes 4 bonds',
+            explain: 'Carbon is the master builder atom because it forms 4 strong bonds!'
+          },
+          {
+            q: 'Which gas do you breathe out that plants use to make food?',
+            options: ['Carbon dioxide (CO₂)', 'Methane (CH₄)', 'Hydrogen gas (H₂)'],
+            answer: 'Carbon dioxide (CO₂)',
+            explain: 'Carbon dioxide (CO₂) has 1 Carbon and 2 Oxygen atoms.'
+          },
+          {
+            q: 'Which molecule is made of 1 Carbon atom and 4 Hydrogen atoms?',
+            options: ['Methane (CH₄)', 'Water (H₂O)', 'Carbon dioxide (CO₂)'],
+            answer: 'Methane (CH₄)',
+            explain: 'CH₄ is methane, the main gas used in natural gas stoves.'
+          }
+        ],
+        3: [
+          {
+            q: 'Which gas makes up about 78% of the air around you?',
+            options: ['Nitrogen gas (N₂)', 'Oxygen gas (O₂)', 'Ammonia (NH₃)'],
+            answer: 'Nitrogen gas (N₂)',
+            explain: 'Nearly four-fifths of Earth’s air is Nitrogen gas (N₂)!'
+          },
+          {
+            q: 'How many bonds does Nitrogen usually make, as seen in Ammonia (NH₃)?',
+            options: ['3 bonds', '1 bond', '4 bonds'],
+            answer: '3 bonds',
+            explain: 'Nitrogen usually forms 3 bonds, linking to 3 Hydrogens in NH₃.'
+          },
+          {
+            q: 'Which molecule helps farmers grow healthy crops in fertilizers?',
+            options: ['Ammonia (NH₃)', 'Carbon dioxide (CO₂)', 'Hydrogen gas (H₂)'],
+            answer: 'Ammonia (NH₃)',
+            explain: 'Ammonia (NH₃) delivers vital nitrogen that plants need to grow.'
+          }
+        ],
+        4: [
+          {
+            q: 'Which molecule is used in small amounts to keep swimming pools clean?',
+            options: ['Chlorine gas (Cl₂)', 'Methane (CH₄)', 'Nitrogen gas (N₂)'],
+            answer: 'Chlorine gas (Cl₂)',
+            explain: 'Chlorine gas (Cl₂) kills germs to keep pool water clean and safe.'
+          },
+          {
+            q: 'Which molecule helps your stomach digest food when dissolved in water?',
+            options: ['Hydrogen chloride (HCl)', 'Oxygen gas (O₂)', 'Ammonia (NH₃)'],
+            answer: 'Hydrogen chloride (HCl)',
+            explain: 'Hydrogen chloride (HCl) forms helpful stomach acid for digestion.'
+          },
+          {
+            q: 'What color is pure Chlorine gas (Cl₂)?',
+            options: ['Greenish', 'Bright purple', 'Pure white'],
+            answer: 'Greenish',
+            explain: 'Chlorine gets its name from the Greek word "chloros", meaning greenish-yellow!'
+          }
+        ],
+        5: [
+          {
+            q: 'Which two atoms team up to make everyday Table Salt (NaCl)?',
+            options: ['Sodium (Na) and Chlorine (Cl)', 'Nitrogen (N) and Carbon (C)', 'Oxygen (O) and Hydrogen (H)'],
+            answer: 'Sodium (Na) and Chlorine (Cl)',
+            explain: 'Sodium (Na) + Chlorine (Cl) forms NaCl, the salt we sprinkle on food.'
+          },
+          {
+            q: 'Which molecule has three Oxygen atoms and protects Earth from harsh sun rays?',
+            options: ['Ozone (O₃)', 'Water (H₂O)', 'Hydrogen peroxide (H₂O₂)'],
+            answer: 'Ozone (O₃)',
+            explain: 'Ozone (O₃) forms a protective layer high in Earth’s atmosphere.'
+          },
+          {
+            q: 'Where does Sodium’s chemical symbol "Na" come from?',
+            options: ['Its Latin name "natrium"', 'The word "nature"', 'North America'],
+            answer: 'Its Latin name "natrium"',
+            explain: 'Scientists named Sodium "Na" after its ancient Latin name, natrium.'
+          }
+        ]
+      };
+
+      // =========================================================================
+      // 2. PERSISTENCE (LOCALSTORAGE WITH TRY/CATCH)
+      // =========================================================================
+
+      const STORAGE_KEY = 'element_blaster_save_v1';
+      const defaultSave = {
+        bestScore: 0,
+        discovered: {}, // moleculeId -> true
+        soundEnabled: true,
+        mode: 'learn'
+      };
+
+      let saveData = Object.assign({}, defaultSave);
+
+      function loadSave() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              saveData.bestScore = Number(parsed.bestScore) || 0;
+              saveData.discovered = parsed.discovered && typeof parsed.discovered === 'object' ? parsed.discovered : {};
+              saveData.soundEnabled = parsed.soundEnabled !== false;
+              saveData.mode = parsed.mode === 'challenge' ? 'challenge' : 'learn';
+            }
+          }
+        } catch (err) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      function persistSave() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      loadSave();
+
+      // =========================================================================
+      // 3. WEB AUDIO SYNTHESIZER (NO EXTERNAL AUDIO FILES)
+      // =========================================================================
+
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!saveData.soundEnabled) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            try {
+              audioCtx = new AudioContextClass();
+            } catch (e) {
+              audioCtx = null;
+            }
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSound(type) {
+        if (!saveData.soundEnabled) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'shoot') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.09);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.095);
+        } else if (type === 'bond') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.055);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (type === 'complete') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(ctx.destination);
+            const t = now + i * 0.06;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            o.start(t);
+            o.stop(t + 0.23);
+          });
+        } else if (type === 'heartLost') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.35);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.37);
+        } else if (type === 'stageClear') {
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.connect(g);
+            g.connect(ctx.destination);
+            const t = now + i * 0.09;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.2, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            o.start(t);
+            o.stop(t + 0.33);
+          });
+        } else if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(ctx.destination);
+            const t = now + i * 0.1;
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.22, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            o.start(t);
+            o.stop(t + 0.36);
+          });
+        }
+      }
+
+      // =========================================================================
+      // 4. GAME STATE & VARIABLES
+      // =========================================================================
+
+      const TOTAL_SHIELD = 35;
+
+      const state = {
+        screen: 'menu', // menu | lesson | playing | riddle | paused | lab | end
+        previousScreenBeforeLab: 'menu',
+        mode: saveData.mode, // learn | challenge
+        stageIndex: 0, // 0..4
+        stageRebuilt: 0,
+        totalRebuilt: 0,
+        score: 0,
+        streak: 0,
+        hearts: 5,
+        maxHearts: 5,
+        riddlesCorrect: 0,
+        selectedAtomIndex: 0,
+
+        // Canvas metrics
+        width: 800,
+        height: 600,
+        dpr: 1,
+        dangerY: 510,
+        cannonX: 400,
+        cannonY: 555,
+        cannonAngle: -Math.PI / 2,
+        cannonRecoil: 0,
+
+        // Firing & Input
+        isPointerDown: false,
+        pointerX: 400,
+        pointerY: 200,
+        fireCooldown: 0,
+        keysDown: {},
+
+        // Villain Dr. Scramble
+        villain: {
+          x: 400,
+          y: 52,
+          dir: 1,
+          speed: 85,
+          bobPhase: 0,
+          hurtTimer: 0,
+          spinAngle: 0,
+          dizzy: false,
+          speech: '',
+          speechTimer: 0
+        },
+
+        // Entities
+        molecules: [],
+        projectiles: [],
+        beams: [],
+        particles: [],
+        floatingTexts: [],
+        stars: [],
+        spawnTimer: 1.0,
+        factToastTimer: 0,
+        stageTransitionPending: false
+      };
+
+      // =========================================================================
+      // 5. DOM REFERENCES
+      // =========================================================================
+
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvas-container');
+
+      const hudHearts = document.getElementById('hud-hearts');
+      const hudStage = document.getElementById('hud-stage');
+      const hudScore = document.getElementById('hud-score');
+      const btnSound = document.getElementById('btn-sound');
+      const btnPause = document.getElementById('btn-pause');
+
+      const shieldFill = document.getElementById('shield-fill');
+      const shieldLabel = document.getElementById('shield-label');
+
+      const atomBar = document.getElementById('atom-bar');
+
+      const factToast = document.getElementById('fact-toast');
+      const factTitle = document.getElementById('fact-title');
+      const factNew = document.getElementById('fact-new');
+      const factMakeup = document.getElementById('fact-makeup');
+      const factBody = document.getElementById('fact-body');
+
+      // Overlays
+      const screenMenu = document.getElementById('screen-menu');
+      const screenLesson = document.getElementById('screen-lesson');
+      const screenRiddle = document.getElementById('screen-riddle');
+      const screenPause = document.getElementById('screen-pause');
+      const screenLab = document.getElementById('screen-lab');
+      const screenEnd = document.getElementById('screen-end');
+
+      // =========================================================================
+      // 6. CANVAS DRAWING HELPERS (SHAPES, VILLAIN, SPHERES, MOLECULES)
+      // =========================================================================
+
+      function initStars() {
+        state.stars = [];
+        const count = 65;
+        for (let i = 0; i < count; i++) {
+          state.stars.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: 0.7 + Math.random() * 1.9,
+            twinkle: Math.random() * Math.PI * 2,
+            speed: 0.8 + Math.random() * 1.8
+          });
+        }
+      }
+
+      function drawAtomSphere(c, x, y, radius, atom, alpha = 1) {
+        c.save();
+        c.globalAlpha = alpha;
+
+        // Outer soft glow
+        c.beginPath();
+        c.arc(x, y, radius, 0, Math.PI * 2);
+        const grad = c.createRadialGradient(
+          x - radius * 0.32,
+          y - radius * 0.35,
+          radius * 0.1,
+          x,
+          y,
+          radius
+        );
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.28, atom.color);
+        grad.addColorStop(1, shadeColor(atom.color, -38));
+        c.fillStyle = grad;
+        c.fill();
+
+        // Crisp rim
+        c.lineWidth = 1.6;
+        c.strokeStyle = 'rgba(255,255,255,0.45)';
+        c.stroke();
+
+        // Symbol label
+        c.fillStyle = atom.textColor;
+        c.font = `700 ${Math.round(radius * 0.92)}px 'Fredoka', sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(atom.symbol, x, y + 1);
+
+        c.restore();
+      }
+
+      function shadeColor(hex, percent) {
+        let num = parseInt(hex.replace('#', ''), 16);
+        let r = (num >> 16) + percent;
+        let g = ((num >> 8) & 0x00ff) + percent;
+        let b = (num & 0x0000ff) + percent;
+        r = Math.max(0, Math.min(255, r));
+        g = Math.max(0, Math.min(255, g));
+        b = Math.max(0, Math.min(255, b));
+        return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+      }
+
+      function drawBondLine(c, x1, y1, x2, y2, order) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        c.save();
+        c.strokeStyle = 'rgba(184, 192, 255, 0.78)';
+        c.lineCap = 'round';
+
+        if (order === 1) {
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(x1, y1);
+          c.lineTo(x2, y2);
+          c.stroke();
+        } else if (order === 2) {
+          c.lineWidth = 3;
+          const off = 4.2;
+          [-off, off].forEach((o) => {
+            c.beginPath();
+            c.moveTo(x1 + nx * o, y1 + ny * o);
+            c.lineTo(x2 + nx * o, y2 + ny * o);
+            c.stroke();
+          });
+        } else if (order === 3) {
+          c.lineWidth = 2.5;
+          const off = 5.5;
+          [-off, 0, off].forEach((o) => {
+            c.beginPath();
+            c.moveTo(x1 + nx * o, y1 + ny * o);
+            c.lineTo(x2 + nx * o, y2 + ny * o);
+            c.stroke();
+          });
+        }
+        c.restore();
+      }
+
+      function drawDrScramble(c, x, y, scale, options = {}) {
+        const {
+          hurt = false,
+          dizzy = false,
+          spinAngle = 0,
+          bob = 0,
+          speech = ''
+        } = options;
+
+        c.save();
+        c.translate(x, y + bob);
+        if (spinAngle !== 0) {
+          c.rotate(spinAngle);
+        }
+        c.scale(scale, scale);
+
+        // Hover-saucer glow underneath
+        const beamGrad = c.createRadialGradient(0, 26, 2, 0, 32, 38);
+        beamGrad.addColorStop(0, 'rgba(76, 201, 240, 0.65)');
+        beamGrad.addColorStop(1, 'rgba(76, 201, 240, 0)');
+        c.fillStyle = beamGrad;
+        c.beginPath();
+        c.ellipse(0, 30, 36, 12, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Hover-saucer base
+        c.fillStyle = '#64748b';
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(0, 22, 46, 12, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+
+        // Saucer lights
+        const lightColors = ['#ffd166', '#f72585', '#06d6a0', '#4cc9f0', '#ffd166'];
+        [-28, -14, 0, 14, 28].forEach((lx, idx) => {
+          c.fillStyle = lightColors[idx];
+          c.beginPath();
+          c.arc(lx, 23, 3.2, 0, Math.PI * 2);
+          c.fill();
+        });
+
+        // White lab collar
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-22, 12);
+        c.lineTo(-10, 20);
+        c.lineTo(0, 14);
+        c.lineTo(10, 20);
+        c.lineTo(22, 12);
+        c.lineTo(18, 6);
+        c.lineTo(-18, 6);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Round green blob body/head
+        const blobGrad = c.createRadialGradient(-8, -12, 4, 0, -4, 28);
+        blobGrad.addColorStop(0, hurt ? '#fde047' : '#86efac');
+        blobGrad.addColorStop(0.55, hurt ? '#f97316' : '#22c55e');
+        blobGrad.addColorStop(1, hurt ? '#dc2626' : '#15803d');
+        c.fillStyle = blobGrad;
+        c.beginPath();
+        c.ellipse(0, -4, 26, 22, 0, 0, Math.PI * 2);
+        c.fill();
+        c.lineWidth = 2;
+        c.strokeStyle = '#14532d';
+        c.stroke();
+
+        // Spiky purple hair
+        c.fillStyle = '#9333ea';
+        c.strokeStyle = '#581c87';
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.moveTo(-20, -18);
+        c.lineTo(-26, -34);
+        c.lineTo(-13, -25);
+        c.lineTo(-8, -40);
+        c.lineTo(0, -26);
+        c.lineTo(9, -41);
+        c.lineTo(14, -25);
+        c.lineTo(26, -33);
+        c.lineTo(20, -18);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Goggle strap
+        c.strokeStyle = '#1e293b';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(-25, -8);
+        c.lineTo(25, -8);
+        c.stroke();
+
+        // Lab goggles (two round lenses)
+        [-10, 10].forEach((gx) => {
+          c.fillStyle = '#e2e8f0';
+          c.strokeStyle = '#334155';
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.arc(gx, -8, 9.5, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+
+          // Lens glass
+          c.fillStyle = '#bae6fd';
+          c.beginPath();
+          c.arc(gx, -8, 6.8, 0, Math.PI * 2);
+          c.fill();
+
+          // Pupils or dizzy spirals
+          if (dizzy || hurt) {
+            c.strokeStyle = '#0f172a';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(gx - 3, -11);
+            c.lineTo(gx + 3, -5);
+            c.moveTo(gx + 3, -11);
+            c.lineTo(gx - 3, -5);
+            c.stroke();
+          } else {
+            c.fillStyle = '#0f172a';
+            c.beginPath();
+            c.arc(gx + (gx < 0 ? 1.5 : -1.5), -8, 2.7, 0, Math.PI * 2);
+            c.fill();
+          }
+        });
+
+        // Toothy grin (or wavy hurt mouth)
+        if (hurt || dizzy) {
+          c.strokeStyle = '#052e16';
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.arc(0, 9, 7, Math.PI, 0);
+          c.stroke();
+        } else {
+          c.fillStyle = '#052e16';
+          c.beginPath();
+          c.arc(0, 3, 12, 0.08 * Math.PI, 0.92 * Math.PI);
+          c.closePath();
+          c.fill();
+
+          // Cartoon teeth
+          c.fillStyle = '#ffffff';
+          c.fillRect(-7, 4, 4, 4);
+          c.fillRect(-1, 4, 4, 5);
+          c.fillRect(5, 4, 4, 4);
+        }
+
+        c.restore();
+
+        // Speech bubble (drawn upright regardless of spin)
+        if (speech) {
+          drawSpeechBubble(c, x, y + bob, speech);
+        }
+      }
+
+      function drawSpeechBubble(c, vx, vy, text) {
+        c.save();
+        c.font = "700 13px 'Fredoka', sans-serif";
+        const paddingX = 11;
+        const textW = c.measureText(text).width;
+        const boxW = Math.max(76, textW + paddingX * 2);
+        const boxH = 28;
+
+        // Place bubble to the left or right of Dr. Scramble depending on screen side
+        const placeLeft = vx > state.width * 0.55;
+        let bx = placeLeft ? vx - boxW - 44 : vx + 44;
+        bx = Math.max(8, Math.min(state.width - boxW - 8, bx));
+        const by = Math.max(8, vy - 18);
+
+        // Tail pointing toward Dr. Scramble
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = '#1e293b';
+        c.lineWidth = 2;
+        c.beginPath();
+        if (placeLeft) {
+          c.moveTo(bx + boxW - 2, by + 10);
+          c.lineTo(bx + boxW + 12, by + 16);
+          c.lineTo(bx + boxW - 2, by + 21);
+        } else {
+          c.moveTo(bx + 2, by + 10);
+          c.lineTo(bx - 12, by + 16);
+          c.lineTo(bx + 2, by + 21);
+        }
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Rounded bubble body
+        roundRectPath(c, bx, by, boxW, boxH, 12);
+        c.fillStyle = '#ffffff';
+        c.fill();
+        c.stroke();
+
+        // Text
+        c.fillStyle = '#0f172a';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(text, bx + boxW / 2, by + boxH / 2 + 1);
+        c.restore();
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      // Mini molecule diagram renderer for Lesson Cards and Lab Book
+      function renderMoleculeDiagram(canvasEl, molDef) {
+        const c = canvasEl.getContext('2d');
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        c.clearRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const scale = Math.min(w, h) * 0.34;
+        const slotRadius = Math.max(11, Math.min(16, scale * 0.42));
+
+        // Draw bonds first
+        molDef.bonds.forEach(([i, j, order]) => {
+          const s1 = molDef.slots[i];
+          const s2 = molDef.slots[j];
+          drawBondLine(
+            c,
+            cx + s1.x * scale,
+            cy + s1.y * scale,
+            cx + s2.x * scale,
+            cy + s2.y * scale,
+            order
+          );
+        });
+
+        // Draw atoms
+        molDef.slots.forEach((slot) => {
+          const atom = ATOM_MAP[slot.atom];
+          drawAtomSphere(c, cx + slot.x * scale, cy + slot.y * scale, slotRadius, atom);
+        });
+      }
+
+      // =========================================================================
+      // 7. UI & OVERLAY MANAGEMENT
+      // =========================================================================
+
+      function buildAtomBar() {
+        atomBar.innerHTML = '';
+        const shortcutHints = ['1·H', '2·O', '3·C', '4·N', '5·L', '6·A'];
+        ATOMS.forEach((atom, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'atom-btn';
+          btn.dataset.index = String(idx);
+          btn.setAttribute('aria-label', `${atom.name} (${atom.symbol}), Shortcut ${shortcutHints[idx]}`);
+
+          const keySpan = document.createElement('span');
+          keySpan.className = 'atom-key-hint';
+          keySpan.textContent = shortcutHints[idx];
+
+          const sphere = document.createElement('div');
+          sphere.className = 'atom-sphere-icon';
+          sphere.style.background = `radial-gradient(circle at 32% 30%, #ffffff, ${atom.color} 35%, ${shadeColor(atom.color, -35)} 100%)`;
+          sphere.style.color = atom.textColor;
+          sphere.textContent = atom.symbol;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'atom-btn-name';
+          nameSpan.textContent = atom.name;
+
+          btn.appendChild(keySpan);
+          btn.appendChild(sphere);
+          btn.appendChild(nameSpan);
+
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ensureAudio();
+            selectAtom(idx);
+          });
+
+          atomBar.appendChild(btn);
+        });
+      }
+
+      function updateAtomBarUI() {
+        const currentStage = STAGES[state.stageIndex] || STAGES[0];
+        const unlocked = currentStage.unlockedAtoms;
+        const buttons = atomBar.querySelectorAll('.atom-btn');
+
+        buttons.forEach((btn, idx) => {
+          const atom = ATOMS[idx];
+          const isUnlocked = unlocked.includes(atom.symbol);
+          btn.classList.toggle('locked', !isUnlocked);
+          btn.classList.toggle('selected', isUnlocked && state.selectedAtomIndex === idx);
+          btn.disabled = !isUnlocked;
+        });
+      }
+
+      function selectAtom(idx) {
+        const currentStage = STAGES[state.stageIndex] || STAGES[0];
+        const atom = ATOMS[idx];
+        if (!atom || !currentStage.unlockedAtoms.includes(atom.symbol)) return;
+        state.selectedAtomIndex = idx;
+        updateAtomBarUI();
+      }
+
+      function selectAtomBySymbol(sym) {
+        const atom = ATOM_MAP[sym];
+        if (atom) {
+          selectAtom(atom.index);
+        }
+      }
+
+      function cycleAtom(delta) {
+        const currentStage = STAGES[state.stageIndex] || STAGES[0];
+        const unlocked = currentStage.unlockedAtoms;
+        if (!unlocked.length) return;
+        const currentSym = ATOMS[state.selectedAtomIndex]?.symbol;
+        let pos = unlocked.indexOf(currentSym);
+        if (pos === -1) pos = 0;
+        pos = (pos + delta + unlocked.length) % unlocked.length;
+        selectAtomBySymbol(unlocked[pos]);
+      }
+
+      function updateHUD() {
+        // Hearts
+        hudHearts.innerHTML = '';
+        for (let i = 0; i < state.maxHearts; i++) {
+          const span = document.createElement('span');
+          span.className = 'heart-icon' + (i >= state.hearts ? ' lost' : '');
+          span.textContent = '❤️';
+          hudHearts.appendChild(span);
+        }
+
+        // Stage & Score
+        hudStage.textContent = `Stage ${state.stageIndex + 1}/5`;
+        hudScore.textContent = `${state.score} pts`;
+
+        // Chaos Shield bar
+        const remaining = Math.max(0, TOTAL_SHIELD - state.totalRebuilt);
+        const pct = (remaining / TOTAL_SHIELD) * 100;
+        shieldFill.style.width = `${pct}%`;
+        shieldLabel.textContent = `CHAOS SHIELD ${remaining} / ${TOTAL_SHIELD}`;
+
+        // Sound button
+        btnSound.textContent = saveData.soundEnabled ? '🔊' : '🔇';
+      }
+
+      function showOverlay(overlayEl) {
+        [screenMenu, screenLesson, screenRiddle, screenPause, screenLab, screenEnd].forEach((el) => {
+          el.classList.add('hidden');
+        });
+        if (overlayEl) {
+          overlayEl.classList.remove('hidden');
+        }
+      }
+
+      function updateMenuStats() {
+        const discoveredCount = Object.keys(saveData.discovered).length;
+        document.getElementById('menu-best-score').textContent =
+          `Best Score: ${saveData.bestScore} pts • Discovered: ${discoveredCount} / 12`;
+        document.getElementById('mode-learn').classList.toggle('active', state.mode === 'learn');
+        document.getElementById('mode-challenge').classList.toggle('active', state.mode === 'challenge');
+      }
+
+      function showFactToast(molDef, isNew) {
+        factTitle.textContent = `${molDef.name} (${molDef.formula})`;
+        factNew.style.display = isNew ? 'inline-block' : 'none';
+        factMakeup.textContent = molDef.makeup;
+        factBody.textContent = molDef.fact;
+        factToast.classList.add('visible');
+        state.factToastTimer = 5.0;
+      }
+
+      function hideFactToast() {
+        factToast.classList.remove('visible');
+        state.factToastTimer = 0;
+      }
+
+      // =========================================================================
+      // 8. MISSION FLOW: MENU -> LESSON -> PLAYING -> RIDDLE -> END
+      // =========================================================================
+
+      function startNewMission() {
+        ensureAudio();
+        state.stageIndex = 0;
+        state.stageRebuilt = 0;
+        state.totalRebuilt = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.riddlesCorrect = 0;
+        state.maxHearts = state.mode === 'learn' ? 5 : 3;
+        state.hearts = state.maxHearts;
+        state.selectedAtomIndex = 0;
+        state.stageTransitionPending = false;
+        hideFactToast();
+
+        openStageLesson(0);
+      }
+
+      function openStageLesson(stageIdx) {
+        state.screen = 'lesson';
+        state.stageIndex = stageIdx;
+        state.stageRebuilt = 0;
+        state.stageTransitionPending = false;
+        state.molecules = [];
+        state.projectiles = [];
+        state.beams = [];
+        hideFactToast();
+
+        const stageData = STAGES[stageIdx];
+        // Ensure currently selected atom is valid for this stage
+        if (!stageData.unlockedAtoms.includes(ATOMS[state.selectedAtomIndex]?.symbol)) {
+          state.selectedAtomIndex = 0;
+        }
+        updateAtomBarUI();
+        updateHUD();
+
+        document.getElementById('lesson-stage-badge').textContent = `STAGE ${stageData.stage} OF 5`;
+        document.getElementById('lesson-heading').textContent =
+          stageIdx === 0 ? 'Meet Your First Atoms!' : 'New Element Discovered!';
+        document.getElementById('lesson-sub').textContent =
+          `Rebuild ${stageData.goal} molecules to weaken Dr. Scramble's Chaos Shield!`;
+
+        // Render new atoms for this stage
+        const atomsList = document.getElementById('lesson-atoms-list');
+        atomsList.innerHTML = '';
+        stageData.newAtoms.forEach((sym) => {
+          const atom = ATOM_MAP[sym];
+          const card = document.createElement('div');
+          card.className = 'new-atom-card';
+
+          const badge = document.createElement('div');
+          badge.className = 'big-atom-badge';
+          badge.style.background = `radial-gradient(circle at 32% 30%, #ffffff, ${atom.color} 35%, ${shadeColor(atom.color, -35)} 100%)`;
+          badge.style.color = atom.textColor;
+          badge.innerHTML = `<span class="big-atom-num">#${atom.number}</span><span class="big-atom-sym">${atom.symbol}</span>`;
+
+          const info = document.createElement('div');
+          info.innerHTML = `
+            <div style="font-size:16px; font-weight:700; color:#fff;">${atom.name} (${atom.symbol})</div>
+            <div style="font-size:12px; color:var(--accent-cyan); font-weight:600;">Usually makes ${atom.bonds} ${atom.bonds === 1 ? 'bond' : 'bonds'} • Found ${atom.where}</div>
+            <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">${atom.fact}</div>
+          `;
+
+          card.appendChild(badge);
+          card.appendChild(info);
+          atomsList.appendChild(card);
+        });
+
+        // Render stage's new molecule recipes
+        const recipeGrid = document.getElementById('lesson-recipes-grid');
+        recipeGrid.innerHTML = '';
+        stageData.newMolecules.forEach((molId) => {
+          const molDef = MOLECULE_MAP[molId];
+          const card = document.createElement('div');
+          card.className = 'recipe-card';
+
+          const miniCanvas = document.createElement('canvas');
+          miniCanvas.className = 'recipe-canvas';
+          miniCanvas.width = 220;
+          miniCanvas.height = 132;
+          renderMoleculeDiagram(miniCanvas, molDef);
+
+          const title = document.createElement('div');
+          title.className = 'recipe-name';
+          title.textContent = `${molDef.name} (${molDef.formula})`;
+
+          const makeup = document.createElement('div');
+          makeup.className = 'recipe-makeup';
+          makeup.textContent = molDef.makeup;
+
+          card.appendChild(miniCanvas);
+          card.appendChild(title);
+          card.appendChild(makeup);
+          recipeGrid.appendChild(card);
+        });
+
+        showOverlay(screenLesson);
+      }
+
+      function startStagePlay() {
+        ensureAudio();
+        state.screen = 'playing';
+        state.molecules = [];
+        state.projectiles = [];
+        state.beams = [];
+        state.particles = [];
+        state.floatingTexts = [];
+        state.spawnTimer = 0.35;
+        state.villain.dizzy = false;
+        state.villain.spinAngle = 0;
+        state.villain.speech = 'Try rebuilding these!';
+        state.villain.speechTimer = 2.2;
+        showOverlay(null);
+        resizeCanvas();
+        spawnMolecule();
+      }
+
+      function openStageRiddle() {
+        state.screen = 'riddle';
+        state.isPointerDown = false;
+        playSound('stageClear');
+
+        const stageNum = state.stageIndex + 1;
+        const pool = RIDDLES[stageNum] || RIDDLES[1];
+        const riddle = pool[Math.floor(Math.random() * pool.length)];
+
+        document.getElementById('riddle-question').textContent = riddle.q;
+        const optionsWrap = document.getElementById('riddle-options');
+        const feedbackEl = document.getElementById('riddle-feedback');
+        const nextBtn = document.getElementById('btn-riddle-next');
+
+        optionsWrap.innerHTML = '';
+        feedbackEl.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        nextBtn.textContent = stageNum < 5 ? `STAGE ${stageNum + 1} ➔` : 'FINISH MISSION 🏆';
+
+        // Shuffle options
+        const shuffled = riddle.options.slice().sort(() => Math.random() - 0.5);
+
+        shuffled.forEach((optText) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'riddle-opt-btn';
+          btn.textContent = optText;
+
+          btn.addEventListener('click', () => {
+            ensureAudio();
+            const allBtns = optionsWrap.querySelectorAll('.riddle-opt-btn');
+            allBtns.forEach((b) => {
+              b.disabled = true;
+              if (b.textContent === riddle.answer) {
+                b.classList.add('correct');
+              }
+            });
+
+            const isRight = optText === riddle.answer;
+            if (isRight) {
+              btn.classList.add('correct');
+              state.riddlesCorrect += 1;
+              state.score += 200;
+              if (state.hearts < state.maxHearts) {
+                state.hearts += 1;
+              }
+              playSound('complete');
+              feedbackEl.style.borderColor = 'var(--accent-green)';
+              feedbackEl.innerHTML = `<strong style="color:var(--accent-green);">Spot on! +200 pts &amp; +1 ❤️</strong><br>${riddle.explain}`;
+            } else {
+              btn.classList.add('wrong');
+              playSound('wrong');
+              feedbackEl.style.borderColor = 'var(--accent-pink)';
+              feedbackEl.innerHTML = `<strong style="color:var(--accent-gold);">Good try! The answer is ${riddle.answer}.</strong><br>${riddle.explain}`;
+            }
+
+            updateHUD();
+            feedbackEl.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+          });
+
+          optionsWrap.appendChild(btn);
+        });
+
+        showOverlay(screenRiddle);
+      }
+
+      function finishMission(won) {
+        state.screen = 'end';
+        state.isPointerDown = false;
+        hideFactToast();
+
+        if (state.score > saveData.bestScore) {
+          saveData.bestScore = state.score;
+          persistSave();
+        }
+
+        const badge = document.getElementById('end-badge');
+        const title = document.getElementById('end-title');
+        const subtitle = document.getElementById('end-subtitle');
+
+        if (won) {
+          playSound('win');
+          badge.textContent = 'VICTORY!';
+          badge.style.borderColor = 'var(--accent-green)';
+          badge.style.color = 'var(--accent-green)';
+          title.textContent = 'Chaos Shield Shattered!';
+          subtitle.textContent = 'Dr. Scramble spun away dizzy! You rebuilt all 35 molecules and saved the planet!';
+        } else {
+          playSound('heartLost');
+          badge.textContent = 'OUT OF HEARTS';
+          badge.style.borderColor = 'var(--accent-pink)';
+          badge.style.color = 'var(--accent-pink)';
+          title.textContent = 'Dr. Scramble got away!';
+          subtitle.textContent = 'Too many broken molecules slipped past the shield line. Ready to try again?';
+        }
+
+        document.getElementById('end-score').textContent = `${state.score}`;
+        document.getElementById('end-mols').textContent = `${state.totalRebuilt} / ${TOTAL_SHIELD}`;
+        document.getElementById('end-riddles').textContent = `${state.riddlesCorrect} / 5`;
+        document.getElementById('end-best-tag').textContent = `Best Score: ${saveData.bestScore} pts`;
+
+        showOverlay(screenEnd);
+      }
+
+      function openLabBook(fromScreen) {
+        state.previousScreenBeforeLab = fromScreen;
+        state.screen = 'lab';
+
+        const discoveredCount = Object.keys(saveData.discovered).length;
+        document.getElementById('lab-progress-text').textContent =
+          `Discovered ${discoveredCount} of 12 molecules. Rebuild molecules in missions to unlock their entries!`;
+
+        // Render 6 atoms
+        const atomsGrid = document.getElementById('lab-atoms-grid');
+        atomsGrid.innerHTML = '';
+        ATOMS.forEach((atom) => {
+          const item = document.createElement('div');
+          item.className = 'lab-atom-item';
+
+          const badge = document.createElement('div');
+          badge.className = 'atom-sphere-icon';
+          badge.style.width = '38px';
+          badge.style.height = '38px';
+          badge.style.flexShrink = '0';
+          badge.style.background = `radial-gradient(circle at 32% 30%, #ffffff, ${atom.color} 35%, ${shadeColor(atom.color, -35)} 100%)`;
+          badge.style.color = atom.textColor;
+          badge.textContent = atom.symbol;
+
+          const text = document.createElement('div');
+          text.innerHTML = `
+            <div style="font-size:13px; font-weight:700;">${atom.name} <span style="color:var(--accent-cyan);">#${atom.number}</span></div>
+            <div style="font-size:11px; color:var(--accent-gold);">${atom.bonds} ${atom.bonds === 1 ? 'bond' : 'bonds'}</div>
+            <div style="font-size:11px; color:var(--text-dim); line-height:1.25;">${atom.fact}</div>
+          `;
+
+          item.appendChild(badge);
+          item.appendChild(text);
+          atomsGrid.appendChild(item);
+        });
+
+        // Render 12 molecules
+        const molGrid = document.getElementById('lab-mol-grid');
+        molGrid.innerHTML = '';
+        MOLECULES.forEach((molDef) => {
+          const unlocked = Boolean(saveData.discovered[molDef.id]);
+          const card = document.createElement('div');
+          card.className = 'lab-mol-card' + (unlocked ? '' : ' locked');
+
+          if (unlocked) {
+            const cEl = document.createElement('canvas');
+            cEl.className = 'recipe-canvas';
+            cEl.width = 200;
+            cEl.height = 120;
+            renderMoleculeDiagram(cEl, molDef);
+
+            const nameEl = document.createElement('div');
+            nameEl.style.fontSize = '14px';
+            nameEl.style.fontWeight = '700';
+            nameEl.style.color = 'var(--accent-gold)';
+            nameEl.textContent = `${molDef.name} (${molDef.formula})`;
+
+            const makeupEl = document.createElement('div');
+            makeupEl.style.fontSize = '11px';
+            makeupEl.style.color = 'var(--accent-cyan)';
+            makeupEl.style.marginBottom = '3px';
+            makeupEl.textContent = molDef.makeup;
+
+            const factEl = document.createElement('div');
+            factEl.style.fontSize = '11px';
+            factEl.style.color = 'var(--text-dim)';
+            factEl.style.lineHeight = '1.25';
+            factEl.textContent = molDef.fact;
+
+            card.appendChild(cEl);
+            card.appendChild(nameEl);
+            card.appendChild(makeupEl);
+            card.appendChild(factEl);
+          } else {
+            card.innerHTML = `
+              <div style="height:60px; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; color:var(--text-dim);">???</div>
+              <div style="font-size:14px; font-weight:700;">Locked Molecule</div>
+              <div style="font-size:11px; color:var(--text-dim);">Build it in a mission to unlock!</div>
+            `;
+          }
+
+          molGrid.appendChild(card);
+        });
+
+        showOverlay(screenLab);
+      }
+
+      function closeLabBook() {
+        const prev = state.previousScreenBeforeLab;
+        state.screen = prev;
+        if (prev === 'menu') {
+          updateMenuStats();
+          showOverlay(screenMenu);
+        } else if (prev === 'paused') {
+          showOverlay(screenPause);
+        } else if (prev === 'end') {
+          showOverlay(screenEnd);
+        } else {
+          showOverlay(null);
+        }
+      }
+
+      function pauseGame() {
+        if (state.screen !== 'playing') return;
+        state.screen = 'paused';
+        state.isPointerDown = false;
+        showOverlay(screenPause);
+      }
+
+      function resumeGame() {
+        if (state.screen !== 'paused') return;
+        state.screen = 'playing';
+        showOverlay(null);
+      }
+
+      // =========================================================================
+      // 9. GAMEPLAY ENTITIES, SPAWNING, COLLISIONS & PARTICLES
+      // =========================================================================
+
+      function pickWeightedMoleculeForStage(stageData) {
+        const weightedPool = [];
+        stageData.availableMolecules.forEach((id) => {
+          const isNew = stageData.newMolecules.includes(id);
+          const copies = isNew ? 3 : 1;
+          for (let i = 0; i < copies; i++) {
+            weightedPool.push(id);
+          }
+        });
+        const chosenId = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+        return MOLECULE_MAP[chosenId];
+      }
+
+      function spawnMolecule() {
+        const stageData = STAGES[state.stageIndex];
+        if (!stageData) return;
+
+        // Avoid spawning more than remaining needed for stage + 1
+        const remainingInStage = stageData.goal - state.stageRebuilt;
+        if (remainingInStage <= 0) return;
+
+        const molDef = pickWeightedMoleculeForStage(stageData);
+        const unitScale = Math.max(32, Math.min(44, state.width * 0.085));
+        const slotRadius = Math.max(15, Math.min(20, unitScale * 0.46));
+
+        // Compute horizontal margin so molecule stays cleanly inside playfield
+        let maxAbsX = 0;
+        molDef.slots.forEach((s) => {
+          const extent = Math.abs(s.x) * unitScale + slotRadius + 10;
+          if (extent > maxAbsX) maxAbsX = extent;
+        });
+
+        const minX = Math.max(maxAbsX + 8, 48);
+        const maxX = Math.max(minX + 10, state.width - maxAbsX - 8);
+
+        // Pick x position away from existing active molecules near the top
+        let spawnX = minX + Math.random() * (maxX - minX);
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const candidate = minX + Math.random() * (maxX - minX);
+          const tooClose = state.molecules.some(
+            (m) => m.y < 210 && Math.abs(m.x - candidate) < maxAbsX * 1.9
+          );
+          if (!tooClose) {
+            spawnX = candidate;
+            break;
+          }
+        }
+
+        const baseSpeed = state.mode === 'learn' ? 28 : 42;
+        const vy = baseSpeed * stageData.speedMult;
+
+        state.molecules.push({
+          def: molDef,
+          x: spawnX,
+          y: 102,
+          vy,
+          unitScale,
+          slotRadius,
+          filled: molDef.slots.map(() => false),
+          pulsePhase: Math.random() * Math.PI * 2,
+          popScale: 1,
+          wobble: 0
+        });
+      }
+
+      function fireSelectedAtom() {
+        const stageData = STAGES[state.stageIndex];
+        const atom = ATOMS[state.selectedAtomIndex];
+        if (!atom || !stageData.unlockedAtoms.includes(atom.symbol)) return;
+
+        const speed = 640;
+        const barrelLen = 34;
+        const startX = state.cannonX + Math.cos(state.cannonAngle) * barrelLen;
+        const startY = state.cannonY + Math.sin(state.cannonAngle) * barrelLen;
+
+        state.projectiles.push({
+          atom,
+          x: startX,
+          y: startY,
+          vx: Math.cos(state.cannonAngle) * speed,
+          vy: Math.sin(state.cannonAngle) * speed,
+          radius: 14,
+          bounced: false,
+          life: 2.2
+        });
+
+        state.cannonRecoil = 8;
+        state.fireCooldown = 0.2; // ~5 shots per second when held
+        playSound('shoot');
+      }
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 60 + Math.random() * 170;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 2.5 + Math.random() * 3.5,
+            color,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = '#ffd166', size = 16) {
+        state.floatingTexts.push({
+          x: Math.max(65, Math.min(state.width - 65, x)),
+          y,
+          text,
+          color,
+          size,
+          vy: -42,
+          life: 1.25,
+          maxLife: 1.25
+        });
+      }
+
+      function getWrongAtomHint(molDef, shotAtom) {
+        const neededSymbols = molDef.slots.map((s) => s.atom);
+        const molLabel = molDef.name;
+        if (!neededSymbols.includes(shotAtom.symbol)) {
+          return `No ${shotAtom.name.toLowerCase()} in ${molLabel.toLowerCase()}!`;
+        }
+        return `${molLabel} already has enough ${shotAtom.name.toLowerCase()}!`;
+      }
+
+      function handleMoleculeCompleted(mol) {
+        state.streak += 1;
+        const mult = Math.min(5, state.streak);
+        const pts = 50 * mult;
+        state.score += pts;
+        state.stageRebuilt += 1;
+        state.totalRebuilt += 1;
+
+        // Track Lab Book discovery
+        const isNewDiscovery = !saveData.discovered[mol.def.id];
+        if (isNewDiscovery) {
+          saveData.discovered[mol.def.id] = true;
+        }
+        if (state.score > saveData.bestScore) {
+          saveData.bestScore = state.score;
+        }
+        persistSave();
+
+        playSound('complete');
+        updateHUD();
+        showFactToast(mol.def, isNewDiscovery);
+
+        // Celebration particles and floating score
+        mol.def.slots.forEach((slot) => {
+          const sx = mol.x + slot.x * mol.unitScale;
+          const sy = mol.y + slot.y * mol.unitScale;
+          spawnParticles(sx, sy, ATOM_MAP[slot.atom].color, 10);
+        });
+        const bonusLabel = mult > 1 ? `+${pts} (x${mult}!)` : `+${pts}`;
+        addFloatingText(mol.x, mol.y - 18, bonusLabel, '#06d6a0', 20);
+
+        // Fire energy beam from completed molecule up to Dr. Scramble
+        state.beams.push({
+          x1: mol.x,
+          y1: mol.y,
+          x2: state.villain.x,
+          y2: state.villain.y + 10,
+          life: 0.42,
+          maxLife: 0.42
+        });
+
+        // Villain hurt reaction
+        const hurtLines = ['Ouch!', 'My shield!', 'Stop fixing them!', 'Not my chaos!'];
+        state.villain.hurtTimer = 0.75;
+        state.villain.speech = hurtLines[Math.floor(Math.random() * hurtLines.length)];
+        state.villain.speechTimer = 2.0;
+
+        // Check win or stage completion
+        const stageData = STAGES[state.stageIndex];
+        if (state.totalRebuilt >= TOTAL_SHIELD) {
+          state.villain.dizzy = true;
+          state.villain.speech = 'Noooo! My shield!';
+          state.villain.speechTimer = 2.5;
+          state.stageTransitionPending = true;
+          setTimeout(() => {
+            if (state.screen === 'playing') {
+              finishMission(true);
+            }
+          }, 950);
+        } else if (state.stageRebuilt >= stageData.goal && !state.stageTransitionPending) {
+          state.stageTransitionPending = true;
+          setTimeout(() => {
+            if (state.screen === 'playing') {
+              openStageRiddle();
+            }
+          }, 750);
+        }
+      }
+
+      // =========================================================================
+      // 10. MAIN UPDATE & RENDER LOOP
+      // =========================================================================
+
+      function update(dt) {
+        // Animate background stars always
+        state.stars.forEach((s) => {
+          s.twinkle += s.speed * dt;
+        });
+
+        // Animate menu villain preview if menu is open
+        if (state.screen === 'menu') {
+          drawMenuVillain();
+          return;
+        }
+
+        if (state.screen !== 'playing') return;
+
+        // Fact toast countdown
+        if (state.factToastTimer > 0) {
+          state.factToastTimer -= dt;
+          if (state.factToastTimer <= 0) {
+            hideFactToast();
+          }
+        }
+
+        // Keyboard aiming (Left/Right arrows)
+        const turnSpeed = 2.4;
+        if (state.keysDown['ArrowLeft'] || state.keysDown['KeyA']) {
+          state.cannonAngle -= turnSpeed * dt;
+        }
+        if (state.keysDown['ArrowRight'] || state.keysDown['KeyD']) {
+          state.cannonAngle += turnSpeed * dt;
+        }
+        clampCannonAngle();
+
+        // Continuous firing when holding pointer or Space
+        if (state.fireCooldown > 0) {
+          state.fireCooldown -= dt;
+        }
+        if ((state.isPointerDown || state.keysDown['Space']) && state.fireCooldown <= 0 && !state.stageTransitionPending) {
+          fireSelectedAtom();
+        }
+
+        if (state.cannonRecoil > 0) {
+          state.cannonRecoil = Math.max(0, state.cannonRecoil - 38 * dt);
+        }
+
+        // Villain movement
+        const v = state.villain;
+        v.bobPhase += 3.2 * dt;
+        if (v.hurtTimer > 0) v.hurtTimer -= dt;
+        if (v.speechTimer > 0) {
+          v.speechTimer -= dt;
+          if (v.speechTimer <= 0) v.speech = '';
+        }
+
+        if (v.dizzy) {
+          v.spinAngle += 9 * dt;
+          v.y -= 45 * dt;
+        } else {
+          const margin = 65;
+          v.x += v.dir * v.speed * dt;
+          if (v.x > state.width - margin) {
+            v.x = state.width - margin;
+            v.dir = -1;
+          } else if (v.x < margin) {
+            v.x = margin;
+            v.dir = 1;
+          }
+        }
+
+        // Spawn molecules
+        const stageData = STAGES[state.stageIndex];
+        if (!state.stageTransitionPending && stageData) {
+          state.spawnTimer -= dt;
+          const remaining = stageData.goal - state.stageRebuilt;
+          if (
+            state.spawnTimer <= 0 &&
+            state.molecules.length < stageData.maxOnScreen &&
+            state.molecules.length < remaining
+          ) {
+            spawnMolecule();
+            state.spawnTimer = state.mode === 'learn' ? 2.4 : 1.75;
+          }
+        }
+
+        // Update projectiles & check collisions (with swept segment check so fast atoms never tunnel)
+        function distPointToSegment(px, py, x1, y1, x2, y2) {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const lenSq = dx * dx + dy * dy;
+          if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+          const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+          const projX = x1 + t * dx;
+          const projY = y1 + t * dy;
+          return Math.hypot(px - projX, py - projY);
+        }
+
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const p = state.projectiles[i];
+          const prevX = p.x;
+          const prevY = p.y;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+
+          // Bounce off side walls
+          if (p.x < p.radius) {
+            p.x = p.radius;
+            p.vx = Math.abs(p.vx);
+          } else if (p.x > state.width - p.radius) {
+            p.x = state.width - p.radius;
+            p.vx = -Math.abs(p.vx);
+          }
+
+          if (p.life <= 0 || p.y < -30 || p.y > state.height + 30) {
+            state.projectiles.splice(i, 1);
+            continue;
+          }
+
+          // Check hit on Dr. Scramble (bounces off with speech bubble)
+          if (!p.bounced && distPointToSegment(v.x, v.y, prevX, prevY, p.x, p.y) < 42) {
+            p.bounced = true;
+            p.vy = Math.abs(p.vy) * 0.65;
+            p.vx = (p.x - v.x) * 4;
+            p.life = 0.45;
+            playSound('wrong');
+            v.speech = 'Only molecules can hurt me!';
+            v.speechTimer = 2.2;
+            spawnParticles(p.x, p.y, '#4cc9f0', 8);
+            continue;
+          }
+
+          if (p.bounced) continue;
+
+          // Check hit against falling molecules
+          let consumed = false;
+          for (let mIdx = state.molecules.length - 1; mIdx >= 0; mIdx--) {
+            const mol = state.molecules[mIdx];
+
+            // Compute molecule bounding radius and check if swept trajectory intersects any slot or molecule center
+            let maxSlotExtent = 0;
+            let hitAnyPartOfMolecule = false;
+            let bestMatchingSlot = -1;
+            let bestMatchDist = Infinity;
+
+            for (let sIdx = 0; sIdx < mol.def.slots.length; sIdx++) {
+              const slot = mol.def.slots[sIdx];
+              const sx = mol.x + slot.x * mol.unitScale;
+              const sy = mol.y + slot.y * mol.unitScale;
+              const extent = Math.hypot(slot.x * mol.unitScale, slot.y * mol.unitScale) + mol.slotRadius;
+              if (extent > maxSlotExtent) maxSlotExtent = extent;
+
+              const segDist = distPointToSegment(sx, sy, prevX, prevY, p.x, p.y);
+              const generousHitRadius = mol.slotRadius + p.radius + 14;
+
+              if (segDist <= generousHitRadius) {
+                hitAnyPartOfMolecule = true;
+              }
+
+              // Track nearest matching unfilled slot anywhere on this molecule
+              if (!mol.filled[sIdx] && slot.atom === p.atom.symbol) {
+                const distToEnd = Math.hypot(p.x - sx, p.y - sy);
+                if (distToEnd < bestMatchDist) {
+                  bestMatchDist = distToEnd;
+                  bestMatchingSlot = sIdx;
+                }
+              }
+            }
+
+            // Also check swept distance against the molecule's overall bounding area / bond center
+            const centerSegDist = distPointToSegment(mol.x, mol.y, prevX, prevY, p.x, p.y);
+            if (centerSegDist <= Math.max(maxSlotExtent * 0.85, mol.unitScale * 1.15) + p.radius) {
+              hitAnyPartOfMolecule = true;
+            }
+
+            if (hitAnyPartOfMolecule && bestMatchingSlot !== -1) {
+              // Right atom snaps into the nearest matching unfilled slot even if hitting an already-filled slot or bond!
+              mol.filled[bestMatchingSlot] = true;
+              mol.popScale = 1.24;
+              state.score += 10;
+              updateHUD();
+              playSound('bond');
+
+              const slot = mol.def.slots[bestMatchingSlot];
+              const sx = mol.x + slot.x * mol.unitScale;
+              const sy = mol.y + slot.y * mol.unitScale;
+              spawnParticles(sx, sy, p.atom.color, 10);
+              addFloatingText(sx, sy - 10, '+10', '#ffd166', 15);
+
+              consumed = true;
+
+              // Check if all slots filled
+              if (mol.filled.every(Boolean)) {
+                state.molecules.splice(mIdx, 1);
+                handleMoleculeCompleted(mol);
+              }
+              break;
+            } else if (hitAnyPartOfMolecule) {
+              // Wrong atom: bounce off and show friendly hint, reset streak
+              p.bounced = true;
+              p.vy = Math.abs(p.vy) * 0.55 + 90;
+              p.vx = (p.x - mol.x) * 3.5;
+              p.life = 0.5;
+              mol.wobble = 0.35;
+              state.streak = 0;
+              playSound('wrong');
+
+              const hint = getWrongAtomHint(mol.def, p.atom);
+              addFloatingText(mol.x, mol.y - 26, hint, '#ff8fa3', 14);
+              break;
+            }
+          }
+
+          if (consumed) {
+            state.projectiles.splice(i, 1);
+          }
+        }
+
+        // Update falling molecules
+        for (let i = state.molecules.length - 1; i >= 0; i--) {
+          const mol = state.molecules[i];
+          mol.y += mol.vy * dt;
+          mol.pulsePhase += 5 * dt;
+          if (mol.popScale > 1) {
+            mol.popScale = Math.max(1, mol.popScale - 1.4 * dt);
+          }
+          if (mol.wobble > 0) {
+            mol.wobble = Math.max(0, mol.wobble - 1.5 * dt);
+          }
+
+          // Lowest point of molecule slots
+          let lowestY = mol.y;
+          mol.def.slots.forEach((s) => {
+            const sy = mol.y + s.y * mol.unitScale + mol.slotRadius;
+            if (sy > lowestY) lowestY = sy;
+          });
+
+          if (lowestY >= state.dangerY) {
+            state.molecules.splice(i, 1);
+            state.hearts = Math.max(0, state.hearts - 1);
+            state.streak = 0;
+            updateHUD();
+            playSound('heartLost');
+            spawnParticles(mol.x, state.dangerY, '#f72585', 16);
+            addFloatingText(mol.x, state.dangerY - 18, 'Molecule escaped! -1 ❤️', '#f72585', 15);
+
+            v.speech = 'Ha ha! That one is mine!';
+            v.speechTimer = 2.2;
+
+            if (state.hearts <= 0) {
+              finishMission(false);
+              return;
+            }
+          }
+        }
+
+        // Update energy beams
+        for (let i = state.beams.length - 1; i >= 0; i--) {
+          const b = state.beams[i];
+          b.x2 = v.x;
+          b.y2 = v.y + 10;
+          b.life -= dt;
+          if (b.life <= 0) {
+            state.beams.splice(i, 1);
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 120 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        // Update floating text
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            state.floatingTexts.splice(i, 1);
+          }
+        }
+      }
+
+      function render() {
+        const w = state.width;
+        const h = state.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Starry space backdrop
+        state.stars.forEach((s) => {
+          const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(s.twinkle));
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Danger dashed red line near bottom
+        ctx.save();
+        ctx.strokeStyle = 'rgba(247, 37, 133, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(12, state.dangerY);
+        ctx.lineTo(w - 12, state.dangerY);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(247, 37, 133, 0.75)';
+        ctx.font = "600 11px 'Fredoka', sans-serif";
+        ctx.textAlign = 'left';
+        ctx.fillText('SHIELD LINE', 14, state.dangerY - 6);
+        ctx.restore();
+
+        // Draw Dr. Scramble at top
+        const v = state.villain;
+        const bobOffset = Math.sin(v.bobPhase) * 4;
+        const vScale = w < 430 ? 0.85 : 1.0;
+        drawDrScramble(ctx, v.x, v.y, vScale, {
+          hurt: v.hurtTimer > 0,
+          dizzy: v.dizzy,
+          spinAngle: v.spinAngle,
+          bob: bobOffset,
+          speech: v.speech
+        });
+
+        // Draw falling molecules
+        const selectedAtom = ATOMS[state.selectedAtomIndex];
+        state.molecules.forEach((mol) => {
+          ctx.save();
+          const shakeX = mol.wobble > 0 ? Math.sin(mol.wobble * 45) * 6 : 0;
+          ctx.translate(mol.x + shakeX, mol.y);
+          ctx.scale(mol.popScale, mol.popScale);
+
+          // Molecule label pill above outline
+          const labelText =
+            state.mode === 'learn'
+              ? `${mol.def.name} (${mol.def.formula})`
+              : mol.def.name;
+          ctx.font = "700 13px 'Fredoka', sans-serif";
+          const tw = ctx.measureText(labelText).width;
+          const pillW = tw + 16;
+          const pillH = 22;
+
+          let minY = 0;
+          mol.def.slots.forEach((s) => {
+            if (s.y * mol.unitScale < minY) minY = s.y * mol.unitScale;
+          });
+          const labelY = minY - mol.slotRadius - 26;
+
+          roundRectPath(ctx, -pillW / 2, labelY, pillW, pillH, 11);
+          ctx.fillStyle = 'rgba(13, 18, 52, 0.85)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(139, 152, 255, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8f9ff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, 0, labelY + pillH / 2 + 1);
+
+          // Bond lines
+          mol.def.bonds.forEach(([i, j, order]) => {
+            const s1 = mol.def.slots[i];
+            const s2 = mol.def.slots[j];
+            drawBondLine(
+              ctx,
+              s1.x * mol.unitScale,
+              s1.y * mol.unitScale,
+              s2.x * mol.unitScale,
+              s2.y * mol.unitScale,
+              order
+            );
+          });
+
+          // Slots (filled vs empty dashed)
+          mol.def.slots.forEach((slot, idx) => {
+            const sx = slot.x * mol.unitScale;
+            const sy = slot.y * mol.unitScale;
+            const atomDef = ATOM_MAP[slot.atom];
+
+            if (mol.filled[idx]) {
+              drawAtomSphere(ctx, sx, sy, mol.slotRadius, atomDef, 1);
+            } else {
+              const isMatch =
+                state.mode === 'learn' && selectedAtom && selectedAtom.symbol === slot.atom;
+              const pulse = isMatch ? 1 + 0.14 * Math.sin(mol.pulsePhase * 1.6) : 1;
+              const r = mol.slotRadius * pulse;
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(sx, sy, r, 0, Math.PI * 2);
+              ctx.fillStyle = isMatch
+                ? 'rgba(255, 209, 102, 0.22)'
+                : 'rgba(15, 23, 58, 0.72)';
+              ctx.fill();
+
+              ctx.setLineDash([5, 4]);
+              ctx.lineWidth = isMatch ? 2.8 : 2;
+              ctx.strokeStyle = isMatch ? '#ffd166' : 'rgba(184, 192, 255, 0.75)';
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              ctx.fillStyle = isMatch ? '#ffd166' : 'rgba(248, 249, 255, 0.85)';
+              ctx.font = `700 ${Math.round(mol.slotRadius * 0.9)}px 'Fredoka', sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(state.mode === 'learn' ? slot.atom : '?', sx, sy + 1);
+              ctx.restore();
+            }
+          });
+
+          ctx.restore();
+        });
+
+        // Draw energy beams hitting Dr. Scramble
+        state.beams.forEach((b) => {
+          const alpha = Math.max(0, b.life / b.maxLife);
+          ctx.save();
+          ctx.strokeStyle = `rgba(6, 214, 160, ${alpha})`;
+          ctx.lineWidth = 10 * alpha;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(b.x1, b.y1);
+          ctx.lineTo(b.x2, b.y2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.lineWidth = 4 * alpha;
+          ctx.beginPath();
+          ctx.moveTo(b.x1, b.y1);
+          ctx.lineTo(b.x2, b.y2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Draw projectiles
+        state.projectiles.forEach((p) => {
+          drawAtomSphere(ctx, p.x, p.y, p.radius, p.atom, p.bounced ? 0.65 : 1);
+        });
+
+        // Draw particles
+        state.particles.forEach((pt) => {
+          const alpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Draw floating score/hint text
+        state.floatingTexts.forEach((ft) => {
+          const alpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `700 ${ft.size}px 'Fredoka', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(10, 14, 38, 0.9)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        });
+
+        // Draw Aiming Guide & Bottom-Centre Cannon
+        drawCannon(selectedAtom);
+      }
+
+      function drawCannon(selectedAtom) {
+        const cx = state.cannonX;
+        const cy = state.cannonY;
+
+        // Subtle dotted aim line
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(state.cannonAngle) * 170, cy + Math.sin(state.cannonAngle) * 170);
+        ctx.stroke();
+        ctx.restore();
+
+        // Rotating barrel
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(state.cannonAngle + Math.PI / 2);
+        ctx.translate(0, state.cannonRecoil);
+
+        roundRectPath(ctx, -15, -38, 30, 36, 9);
+        const barrelGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+        barrelGrad.addColorStop(0, '#334155');
+        barrelGrad.addColorStop(0.5, '#94a3b8');
+        barrelGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = barrelGrad;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.stroke();
+
+        // Muzzle ring
+        ctx.fillStyle = '#4cc9f0';
+        ctx.fillRect(-16, -40, 32, 5);
+        ctx.restore();
+
+        // Cannon dome base
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy + 6, 28, Math.PI, 0);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#4cc9f0';
+        ctx.stroke();
+
+        // Loaded atom preview inside cannon core
+        if (selectedAtom) {
+          drawAtomSphere(ctx, cx, cy - 2, 13, selectedAtom, 1);
+        }
+        ctx.restore();
+      }
+
+      function drawMenuVillain() {
+        const menuCanvas = document.getElementById('menu-villain-canvas');
+        if (!menuCanvas) return;
+        const mc = menuCanvas.getContext('2d');
+        mc.clearRect(0, 0, menuCanvas.width, menuCanvas.height);
+        const bob = Math.sin(performance.now() * 0.004) * 6;
+        drawDrScramble(mc, menuCanvas.width / 2, menuCanvas.height / 2 + 8, 1.65, {
+          bob
+        });
+      }
+
+      // =========================================================================
+      // 11. INPUT HANDLING & RESPONSIVE RESIZING
+      // =========================================================================
+
+      function clampCannonAngle() {
+        const minAngle = -Math.PI + 0.22;
+        const maxAngle = -0.22;
+        state.cannonAngle = Math.max(minAngle, Math.min(maxAngle, state.cannonAngle));
+      }
+
+      function aimCannonAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        state.pointerX = x;
+        state.pointerY = y;
+        const dx = x - state.cannonX;
+        const dy = Math.min(-18, y - state.cannonY);
+        state.cannonAngle = Math.atan2(dy, dx);
+        clampCannonAngle();
+      }
+
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = Math.max(280, rect.width);
+        state.height = Math.max(300, rect.height);
+        state.dpr = dpr;
+
+        canvas.width = Math.round(state.width * dpr);
+        canvas.height = Math.round(state.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.cannonX = state.width / 2;
+        state.cannonY = state.height - 26;
+        state.dangerY = state.height - 68;
+        state.villain.x = Math.max(65, Math.min(state.width - 65, state.villain.x));
+      }
+
+      // Pointer events (works seamlessly for both mouse and touch)
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.screen !== 'playing') return;
+        e.preventDefault();
+        ensureAudio();
+        state.isPointerDown = true;
+        aimCannonAt(e.clientX, e.clientY);
+        if (state.fireCooldown <= 0 && !state.stageTransitionPending) {
+          fireSelectedAtom();
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (state.screen !== 'playing') return;
+        aimCannonAt(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isPointerDown = false;
+      });
+
+      window.addEventListener('pointercancel', () => {
+        state.isPointerDown = false;
+      });
+
+      // Scroll wheel cycles unlocked atoms
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          if (state.screen !== 'playing') return;
+          if (Math.abs(e.deltaY) > 2) {
+            cycleAtom(e.deltaY > 0 ? 1 : -1);
+          }
+        },
+        { passive: true }
+      );
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        state.keysDown[e.code] = true;
+
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (state.screen === 'playing') {
+            pauseGame();
+          } else if (state.screen === 'paused') {
+            resumeGame();
+          }
+          return;
+        }
+
+        if (state.screen === 'playing') {
+          const currentStage = STAGES[state.stageIndex] || STAGES[0];
+          const unlocked = currentStage.unlockedAtoms;
+          const currentSym = ATOMS[state.selectedAtomIndex]?.symbol;
+          const letter = (e.key || '').toUpperCase();
+
+          if (e.key >= '1' && e.key <= '6') {
+            ensureAudio();
+            selectAtom(Number(e.key) - 1);
+          } else if (letter === 'H') {
+            ensureAudio();
+            selectAtomBySymbol('H');
+          } else if (letter === 'O') {
+            ensureAudio();
+            selectAtomBySymbol('O');
+          } else if (letter === 'C') {
+            ensureAudio();
+            // Toggle between C and Cl when both are unlocked and C is already selected
+            if (currentSym === 'C' && unlocked.includes('Cl')) {
+              selectAtomBySymbol('Cl');
+            } else {
+              selectAtomBySymbol('C');
+            }
+          } else if (letter === 'L') {
+            ensureAudio();
+            selectAtomBySymbol('Cl');
+          } else if (letter === 'N') {
+            ensureAudio();
+            // Toggle between N and Na when both are unlocked and N is already selected
+            if (currentSym === 'N' && unlocked.includes('Na')) {
+              selectAtomBySymbol('Na');
+            } else {
+              selectAtomBySymbol('N');
+            }
+          } else if (letter === 'A' || letter === 'S') {
+            ensureAudio();
+            selectAtomBySymbol('Na');
+          } else if (e.code === 'Space') {
+            e.preventDefault();
+            ensureAudio();
+            if (state.fireCooldown <= 0 && !state.stageTransitionPending) {
+              fireSelectedAtom();
+            }
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        state.keysDown[e.code] = false;
+      });
+
+      // Automatically pause when tab is hidden
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.screen === 'playing') {
+          pauseGame();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // =========================================================================
+      // 12. BUTTON EVENT BINDINGS & INITIALIZATION
+      // =========================================================================
+
+      document.getElementById('mode-learn').addEventListener('click', () => {
+        ensureAudio();
+        state.mode = 'learn';
+        saveData.mode = 'learn';
+        persistSave();
+        updateMenuStats();
+      });
+
+      document.getElementById('mode-challenge').addEventListener('click', () => {
+        ensureAudio();
+        state.mode = 'challenge';
+        saveData.mode = 'challenge';
+        persistSave();
+        updateMenuStats();
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startNewMission);
+      document.getElementById('btn-play-again').addEventListener('click', startNewMission);
+
+      document.getElementById('btn-lesson-ready').addEventListener('click', startStagePlay);
+
+      document.getElementById('btn-riddle-next').addEventListener('click', () => {
+        ensureAudio();
+        if (state.stageIndex + 1 < STAGES.length) {
+          openStageLesson(state.stageIndex + 1);
+        } else {
+          finishMission(true);
+        }
+      });
+
+      btnSound.addEventListener('click', () => {
+        saveData.soundEnabled = !saveData.soundEnabled;
+        persistSave();
+        if (saveData.soundEnabled) {
+          ensureAudio();
+          playSound('bond');
+        }
+        updateHUD();
+      });
+
+      btnPause.addEventListener('click', () => {
+        if (state.screen === 'playing') {
+          pauseGame();
+        } else if (state.screen === 'paused') {
+          resumeGame();
+        }
+      });
+
+      document.getElementById('btn-resume').addEventListener('click', resumeGame);
+
+      document.getElementById('btn-restart-menu').addEventListener('click', () => {
+        state.screen = 'menu';
+        hideFactToast();
+        updateMenuStats();
+        showOverlay(screenMenu);
+      });
+
+      document.getElementById('btn-end-menu').addEventListener('click', () => {
+        state.screen = 'menu';
+        updateMenuStats();
+        showOverlay(screenMenu);
+      });
+
+      document.getElementById('btn-menu-lab').addEventListener('click', () => openLabBook('menu'));
+      document.getElementById('btn-pause-lab').addEventListener('click', () => openLabBook('paused'));
+      document.getElementById('btn-end-lab').addEventListener('click', () => openLabBook('end'));
+      document.getElementById('btn-lab-close').addEventListener('click', closeLabBook);
+
+      // Animation loop
+      let lastTime = 0;
+      function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        update(dt);
+        if (state.screen === 'playing' || state.screen === 'paused') {
+          render();
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        initStars();
+        buildAtomBar();
+        updateAtomBarUI();
+        updateHUD();
+        updateMenuStats();
+        resizeCanvas();
+        drawMenuVillain();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
